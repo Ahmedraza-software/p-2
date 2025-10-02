@@ -1,0 +1,495 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+{% if upload_success %}
+  <div id="uploadToast" class="toast align-items-center text-bg-light glass" role="alert" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 24px; right: 24px; z-index: 5000;">
+    <div class="d-flex">
+      <div class="toast-body">
+        ✅ Sheet uploaded: <strong>{{ upload_success.filename }}</strong> · {{ upload_success.count }} records created.
+      </div>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      var t = document.getElementById('uploadToast');
+      if (t && window.bootstrap) {
+        var toast = new bootstrap.Toast(t, { delay: 4000 });
+        toast.show();
+      }
+    })();
+  </script>
+{% endif %}
+<style>
+  /* Tighten top spacing on this page so content aligns nicely with the sidebar */
+  .content { padding-top: 12px !important; }
+</style>
+<div class="row g-3 compact-dashboard" id="adminDash" {% if upload_success %}data-upload-success="1"{% endif %}>
+  <!-- Post-upload Date Filter Modal -->
+  <div class="modal fade" id="dateFilterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content glass">
+        <div class="modal-header">
+          <h5 class="modal-title">Select Date Range</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-6">
+              <label class="form-label small mb-1">From</label>
+              <input type="date" class="form-control" id="modalFrom" value="{{ filter_from }}" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1">To</label>
+              <input type="date" class="form-control" id="modalTo" value="{{ filter_to }}" />
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="today">Today</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="7d">Last 7 days</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="30d">Last 30 days</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="applyModalFilter">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Global Date Filter -->
+  <div class="col-12">
+    <div class="window glass reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Filter Analytics by Date</div>
+        <div class="tiny-note text-muted">Applies to Top Call Centers, Verifiers, Dispositions, and Call Center Performance defaults</div>
+      </div>
+      <div class="window-body">
+        <form method="get" class="row g-2 align-items-end" action="{% url 'dashboard:admin_dashboard' %}" id="globalFilterForm">
+          <div class="col-sm-4 col-md-3 col-lg-2">
+            <label class="form-label small mb-1">From</label>
+            <input type="date" class="form-control form-control-sm" name="from" value="{{ filter_from }}" />
+          </div>
+          <div class="col-sm-4 col-md-3 col-lg-2">
+            <label class="form-label small mb-1">To</label>
+            <input type="date" class="form-control form-control-sm" name="to" value="{{ filter_to }}" />
+          </div>
+          <div class="col-sm-4 col-md-6 col-lg-8 d-flex align-items-end gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Quick presets">
+              <button class="btn btn-outline-secondary" type="button" data-preset-global="today">Today</button>
+              <button class="btn btn-outline-secondary" type="button" data-preset-global="7d">7d</button>
+              <button class="btn btn-outline-secondary" type="button" data-preset-global="30d">30d</button>
+            </div>
+            <button class="btn btn-sm btn-primary ms-auto" type="submit">Apply Filter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="window glass mb-4 reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Active Users</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass">
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Type</th>
+                    <th>Joined</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for u in users %}
+                  <tr class="reveal">
+                    <td>{{ u.username }}</td>
+                    <td>{{ u.first_name }} {{ u.last_name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ u.user_type }}</td>
+                    <td>{{ u.date_joined|date:'Y-m-d H:i' }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr><td colspan="5" class="text-center">No active users.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="window glass reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Top Dispositions</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <ul class="list-group list-group-flush">
+                  {% for item in analytics.top_dispositions %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center reveal">
+                    {{ item.disposition }}
+                    <span class="badge bg-warning text-dark rounded-pill">{{ item.count }}</span>
+                  </li>
+                  {% empty %}
+                  <li class="list-group-item">No data</li>
+                  {% endfor %}
+                </ul>
+              </div>
+              <div class="col-12">
+                <canvas id="dispositionsChart" height="140"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="window glass mb-4 reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Top Call Centers</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <ul class="list-group list-group-flush">
+                  {% for item in analytics.top_call_centers %}
+                  <li class="list-group-item d-flex justify-content-between align-items-center reveal">
+                    {{ item.call_center }}
+                    <span class="badge bg-primary rounded-pill">{{ item.phone_count }}</span>
+                  </li>
+                  {% empty %}
+                  <li class="list-group-item">No data</li>
+                  {% endfor %}
+                </ul>
+              </div>
+              <div class="col-12">
+                <canvas id="callCentersChart" height="140"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="window glass reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Top Verifiers (by Compliance Manager)</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass">
+          <div class="card-body">
+            <ul class="list-group list-group-flush">
+              {% for item in analytics.top_verifiers %}
+              <li class="list-group-item d-flex justify-content-between align-items-center reveal">
+                {{ item.verifier }} — <small class="text-muted">{{ item.compliance_manager }}</small>
+                <span class="badge bg-success rounded-pill">{{ item.phone_count }}</span>
+              </li>
+              {% empty %}
+              <li class="list-group-item">No data</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Call Center Performance (per-call center containers) -->
+  <div class="col-12">
+    <div class="window glass reveal" id="ccPerfRoot" data-global-from="{{ filter_from }}" data-global-to="{{ filter_to }}">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Call Center Performance</div>
+        <div class="tiny-note text-muted">Filter by date, enter Sent, then Calculate Avg</div>
+      </div>
+      <div class="window-body">
+        <div class="row g-3">
+          {% for item in analytics.top_call_centers %}
+          <div class="col-xl-6 col-12">
+            <div class="card glass" data-cc-box data-cc="{{ item.call_center }}">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="fw-semibold">{{ item.call_center }}</div>
+                  <span class="badge bg-primary" title="Records in latest upload">{{ item.phone_count }}</span>
+                </div>
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-6 col-lg-3">
+                    <label class="form-label small mb-1">Sent</label>
+                    <input type="number" min="0" class="form-control form-control-sm" placeholder="e.g. 100" data-role="sent" />
+                  </div>
+                  <div class="col-md-6 col-lg-3 d-grid">
+                    <button type="button" class="btn btn-sm btn-primary" data-role="calc">Calculate Avg</button>
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                  <span class="badge bg-info text-dark">Total: <span data-role="total">0</span></span>
+                  <div class="input-group input-group-sm" style="width: 180px;">
+                    <span class="input-group-text">Sold</span>
+                    <input type="number" min="0" class="form-control" data-role="sold-input" placeholder="auto from total" />
+                  </div>
+                  <span class="badge bg-warning text-dark">Missing: <span data-role="missing">0</span></span>
+                  <span class="badge bg-secondary">Avg: <span data-role="avg">0%</span></span>
+                </div>
+                <div class="mt-3">
+                  <div class="small text-muted mb-1">Dispositions</div>
+                  <ul class="list-group list-group-flush" data-role="disp-list">
+                    <li class="list-group-item">No data</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="col-12"><div class="alert alert-info mb-0">No call centers found.</div></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Simple, reliable charts (reverted to stable layout)
+  const callCenterLabels = [
+    {% for item in analytics.top_call_centers %}'{{ item.call_center|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}
+  ];
+  const callCenterCounts = [
+    {% for item in analytics.top_call_centers %}{{ item.phone_count }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  ];
+  const dispositionLabels = [
+    {% for item in analytics.top_dispositions %}'{{ item.disposition|escapejs }}'{% if not forloop.last %}, {% endif %}{% endfor %}
+  ];
+  const dispositionCounts = [
+    {% for item in analytics.top_dispositions %}{{ item.count }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  ];
+
+  const ccCtx = document.getElementById('callCentersChart');
+  if (ccCtx && window.Chart) {
+    new Chart(ccCtx, {
+      type: 'bar',
+      data: {
+        labels: callCenterLabels,
+        datasets: [{
+          label: 'Count',
+          data: callCenterCounts,
+          backgroundColor: 'rgba(96,165,250,0.6)',
+          borderColor: 'rgba(96,165,250,1)',
+          borderWidth: 1,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  const dispCtx = document.getElementById('dispositionsChart');
+  if (dispCtx && window.Chart) {
+    const colors = [
+      'rgba(96,165,250,0.7)',
+      'rgba(244,114,182,0.7)',
+      'rgba(52,211,153,0.7)',
+      'rgba(251,191,36,0.7)',
+      'rgba(148,163,184,0.7)',
+      'rgba(99,102,241,0.7)',
+      'rgba(248,113,113,0.7)'
+    ];
+    new Chart(dispCtx, {
+      type: 'doughnut',
+      data: {
+        labels: dispositionLabels,
+        datasets: [{
+          data: dispositionCounts,
+          backgroundColor: dispositionLabels.map((_, i) => colors[i % colors.length]),
+          borderWidth: 0
+        }]
+      },
+      options: { cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+    });
+  }
+  
+  // Per-Call Center Performance widgets
+  function $(sel, root){ return (root||document).querySelector(sel); }
+  function $all(sel, root){ return (root||document).querySelectorAll(sel); }
+  function presetRange(preset){
+    const now = new Date();
+    const fmt = d => d.toISOString().slice(0,10);
+    let from = '', to = '';
+    if (preset === 'today') {
+      from = fmt(now); to = fmt(now);
+    } else if (preset === '7d') {
+      const d = new Date(now); d.setDate(now.getDate()-6); // inclusive 7 days
+      from = fmt(d); to = fmt(now);
+    } else if (preset === '30d') {
+      const d = new Date(now); d.setDate(now.getDate()-29);
+      from = fmt(d); to = fmt(now);
+    }
+    return {from, to};
+  }
+  async function fetchMetrics(callCenter, from, to){
+    const params = new URLSearchParams({ call_center: callCenter });
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const res = await fetch(`/dashboard/metrics/call-center/?${params.toString()}`, { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) throw new Error('Failed to load metrics');
+    return res.json();
+  }
+  function computeAndRender(box){
+    const cc = box.getAttribute('data-cc') || '';
+    const root = document.getElementById('ccPerfRoot');
+    const gFrom = root?.getAttribute('data-global-from') || '';
+    const gTo = root?.getAttribute('data-global-to') || '';
+    const from = gFrom;
+    const to = gTo;
+    const sentVal = parseInt($('input[data-role="sent"]', box)?.value || '0', 10) || 0;
+    const totalEl = $('[data-role="total"]', box);
+    const soldInput = $('[data-role="sold-input"]', box);
+    const missEl = $('[data-role="missing"]', box);
+    const avgEl = $('[data-role="avg"]', box);
+    const listEl = $('[data-role="disp-list"]', box);
+    // Load persisted Sent/Sold for this (cc, from, to)
+    const storageKey = `ccPerf:${cc}:${from||''}:${to||''}`;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const obj = JSON.parse(saved);
+        if (obj && typeof obj === 'object') {
+          const sentEl0 = $('input[data-role="sent"]', box);
+          const soldEl0 = $('input[data-role="sold-input"]', box);
+          if (obj.sent != null && sentEl0) sentEl0.value = String(obj.sent);
+          if (obj.sold != null && soldEl0) soldEl0.value = String(obj.sold);
+        }
+      }
+    } catch(e){}
+    box.classList.add('loading');
+    fetchMetrics(cc, from, to).then(data => {
+      const total = data.total != null ? data.total : (data.sold || 0);
+      // Default Sold input to Total if no persisted custom sold exists
+      if (soldInput && (!soldInput.value || soldInput.value === '0')) soldInput.value = String(total);
+      const soldVal = parseInt(soldInput?.value || '0', 10) || 0;
+      const missing = Math.max((sentVal||0) - soldVal, 0);
+      const avg = (sentVal > 0) ? Math.round((soldVal / sentVal) * 100) : 0;
+      if (totalEl) totalEl.textContent = total;
+      if (missEl) missEl.textContent = missing;
+      if (avgEl) avgEl.textContent = `${avg}%`;
+      if (listEl) {
+        listEl.innerHTML = '';
+        (data.dispositions || []).forEach(d => {
+          const li = document.createElement('li');
+          li.className = 'list-group-item d-flex justify-content-between align-items-center';
+          li.innerHTML = `${d.name}<span class="badge bg-secondary rounded-pill">${d.count}</span>`;
+          listEl.appendChild(li);
+        });
+        if (!listEl.children.length){
+          const li = document.createElement('li');
+          li.className = 'list-group-item';
+          li.textContent = 'No data';
+          listEl.appendChild(li);
+        }
+      }
+    }).catch(() => {
+      if (totalEl) totalEl.textContent = '—';
+      if (missEl) missEl.textContent = '—';
+      if (avgEl) avgEl.textContent = '—';
+    }).finally(() => {
+      box.classList.remove('loading');
+    });
+  }
+  // Wire buttons and auto-update behaviors
+  $all('[data-cc-box]').forEach(box => {
+    const btn = $('[data-role="calc"]', box);
+    const sentEl = $('input[data-role="sent"]', box);
+    const soldInput = $('input[data-role="sold-input"]', box);
+
+    if (btn) btn.addEventListener('click', () => computeAndRender(box));
+
+    // Cards no longer have per-card date pickers; they follow the global filter
+
+    // When Sent or Sold changes, recompute locally
+    function recomputeLocal(){
+      const sentVal = parseInt(sentEl?.value || '0', 10) || 0;
+      const soldVal = parseInt(soldInput?.value || '0', 10) || 0;
+      const missEl = $('[data-role="missing"]', box);
+      const avgEl = $('[data-role="avg"]', box);
+      if (missEl) missEl.textContent = String(Math.max(sentVal - soldVal, 0));
+      if (avgEl) avgEl.textContent = sentVal > 0 ? `${Math.round((soldVal / sentVal) * 100)}%` : '0%';
+    }
+    function persist(){
+      const root = document.getElementById('ccPerfRoot');
+      const gFrom = root?.getAttribute('data-global-from') || '';
+      const gTo = root?.getAttribute('data-global-to') || '';
+      const fromRaw = $('input[data-role="from"]', box)?.value || '';
+      const toRaw = $('input[data-role="to"]', box)?.value || '';
+      const from = fromRaw || gFrom; const to = toRaw || gTo;
+      const key = `ccPerf:${box.getAttribute('data-cc')||''}:${from||''}:${to||''}`;
+      const payload = { sent: parseInt(sentEl?.value||'0',10)||0, sold: parseInt(soldInput?.value||'0',10)||0 };
+      try { localStorage.setItem(key, JSON.stringify(payload)); } catch(e){}
+    }
+    if (sentEl) sentEl.addEventListener('input', () => { recomputeLocal(); persist(); });
+    if (soldInput) soldInput.addEventListener('input', () => { recomputeLocal(); persist(); });
+
+    // Prefetch once on load so sold/dispositions show without clicking
+    computeAndRender(box);
+  });
+
+  // Global quick presets
+  const gf = document.getElementById('globalFilterForm');
+  if (gf) {
+    const fromIn = gf.querySelector('input[name="from"]');
+    const toIn = gf.querySelector('input[name="to"]');
+    $all('[data-preset-global]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = presetRange(btn.getAttribute('data-preset-global'));
+        if (fromIn) fromIn.value = p.from;
+        if (toIn) toIn.value = p.to;
+      });
+    });
+  }
+
+  // Post-upload modal logic
+  const dash = document.getElementById('adminDash');
+  if (dash && dash.getAttribute('data-upload-success') === '1' && window.bootstrap) {
+    const mf = new bootstrap.Modal(document.getElementById('dateFilterModal'));
+    // Preset buttons inside modal
+    $all('#dateFilterModal [data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = presetRange(btn.getAttribute('data-preset'));
+        const mfIn = document.getElementById('modalFrom');
+        const mtIn = document.getElementById('modalTo');
+        if (mfIn) mfIn.value = p.from;
+        if (mtIn) mtIn.value = p.to;
+      });
+    });
+    const applyBtn = document.getElementById('applyModalFilter');
+    if (applyBtn) applyBtn.addEventListener('click', () => {
+      const f = document.getElementById('modalFrom')?.value || '';
+      const t = document.getElementById('modalTo')?.value || '';
+      const u = new URL(window.location.href);
+      if (f) u.searchParams.set('from', f); else u.searchParams.delete('from');
+      if (t) u.searchParams.set('to', t); else u.searchParams.delete('to');
+      window.location.href = u.toString();
+    });
+    mf.show();
+  }
+})();
+</script>
+{% endblock %}

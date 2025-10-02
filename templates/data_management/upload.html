@@ -1,0 +1,365 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+{% load tz %}
+{% block title %}Upload Data{% endblock %}
+{% block content %}
+<!-- DEBUG: Show session/message success presence -->
+{% if upload_success %}
+  <div class="position-fixed top-0 start-0 m-2 p-1 bg-warning text-dark small" style="z-index:7000;">
+    DEBUG: upload_success present ({{ upload_success.filename }} — {{ upload_success.count }})
+  </div>
+  <script>try{var ov=document.getElementById('uploadOverlay'); if(ov){ov.hidden=true;}}catch(e){}</script>
+{% endif %}
+{% if messages %}
+  {% for message in messages %}
+    {% if message.tags == 'success' %}
+      <div class="position-fixed top-0 start-0 m-5 p-1 bg-success text-white small" style="z-index:7000;">
+        DEBUG: success message present
+      </div>
+      <script>try{var ov=document.getElementById('uploadOverlay'); if(ov){ov.hidden=true;}}catch(e){}</script>
+    {% elif message.tags == 'error' %}
+      <!-- Error toast (small, centered) -->
+      <div id="uploadErrorToast" class="toast align-items-center text-bg-danger glass" role="alert" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6000; min-width: 300px;">
+        <div class="d-flex">
+          <div class="toast-body">
+            ❌ Sheet not valid. {{ message }}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+      <script>
+        (function(){
+          // Ensure overlay (if shown) is hidden on error
+          try{var ov=document.getElementById('uploadOverlay'); if(ov){ov.hidden=true;}}catch(e){}
+          function whenBootstrapReady(cb){var t=0;(function p(){if(window.bootstrap){cb();return;} if(t++<80){setTimeout(p,50);} })();}
+          whenBootstrapReady(function(){
+            var t = document.getElementById('uploadErrorToast');
+            if (t) { try { new bootstrap.Toast(t, { delay: 5000 }).show(); } catch(e){} }
+          });
+        })();
+      </script>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{# Error popup modal for invalid sheet #}
+<div class="modal fade" id="uploadErrorModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content glass">
+      <div class="modal-header">
+        <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Invalid sheet</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2">File is not accurate. Please re-upload a file with the correct header row:</div>
+        <div class="mb-2"><code>Phone, Call Center, Disposition, Verifier, Date Time, Compliance Manager</code></div>
+        {% if upload_error %}
+          <div class="small text-muted">Details: {{ upload_error }}</div>
+        {% endif %}
+        {% if messages %}
+          {% for message in messages %}
+            {% if 'error' in message.tags %}
+              <div class="small text-muted">Details: {{ message }}</div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Okay</button>
+      </div>
+    </div>
+  </div>
+  
+</div>
+<script>
+  (function(){
+    var hasError = false;
+    {% if upload_error %}hasError = true;{% endif %}
+    {% if messages %}
+      {% for message in messages %}
+        {% if 'error' in message.tags %}hasError = true;{% endif %}
+      {% endfor %}
+    {% endif %}
+    if (hasError) {
+      try{ var ov=document.getElementById('uploadOverlay'); if(ov){ ov.hidden = true; } }catch(e){}
+      function whenBootstrapReady(cb){ var t=0;(function p(){ if(window.bootstrap){ cb(); return; } if(t++<80){ setTimeout(p,50); } })(); }
+      whenBootstrapReady(function(){
+        var m = document.getElementById('uploadErrorModal');
+        if (m) { try { new bootstrap.Modal(m).show(); } catch(e){} }
+      });
+    }
+  })();
+</script>
+<div class="row g-4">
+  <div class="col-lg-6 reveal">
+    <div class="window glass">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Upload CSV/Excel</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass">
+          <div class="card-body">
+            {% if upload_error %}
+              <div class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <div>
+                  <strong>Sheet not valid.</strong> {{ upload_error }}
+                </div>
+              </div>
+              <script>try{var ov=document.getElementById('uploadOverlay'); if(ov){ov.hidden=true;}}catch(e){}</script>
+            {% endif %}
+            {% if messages %}
+              {% for message in messages %}
+                {% if 'error' in message.tags %}
+                  <div class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <div>
+                      <strong>Sheet not valid.</strong> {{ message }}
+                    </div>
+                  </div>
+                  <script>try{var ov=document.getElementById('uploadOverlay'); if(ov){ov.hidden=true;}}catch(e){}</script>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if not has_range %}
+              <div class="alert alert-info mb-3">
+                <div class="fw-semibold mb-1">Select a date range first</div>
+                <div class="small text-muted">Choose the range to which this upload will apply. After selecting, the upload form will appear.</div>
+              </div>
+              <form method="post" class="row g-2 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="op" value="set_range">
+                <div class="col-sm-6">
+                  <label class="form-label">From</label>
+                  <input type="date" name="from" class="form-control" value="{{ initial_from }}" required>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label">To</label>
+                  <input type="date" name="to" class="form-control" value="{{ initial_to }}" required>
+                </div>
+                <div class="col-12">
+                  <button class="btn btn-primary" type="submit">Continue</button>
+                </div>
+              </form>
+            {% else %}
+              <div class="alert alert-secondary d-flex justify-content-between align-items-center mb-3">
+                <div>
+                  <div class="fw-semibold">Selected range</div>
+                  <div class="small text-muted">{{ initial_from }} → {{ initial_to }}</div>
+                </div>
+                <form method="post" class="d-flex align-items-end gap-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="op" value="set_range">
+                  <div>
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="from" class="form-control form-control-sm" value="{{ initial_from }}" required>
+                  </div>
+                  <div>
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="to" class="form-control form-control-sm" value="{{ initial_to }}" required>
+                  </div>
+                  <button class="btn btn-outline-secondary btn-sm" type="submit">Change</button>
+                </form>
+              </div>
+              <form method="post" enctype="multipart/form-data" novalidate data-upload-form>
+                {% csrf_token %}
+                <input type="hidden" name="op" value="upload">
+                {{ form|crispy }}
+                <button class="btn btn-primary mt-2" type="submit">Upload</button>
+              </form>
+            {% endif %}
+            <div class="alert alert-info mt-3" role="alert">
+              <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1"></i>Required headers</div>
+              <div class="small text-muted">Make sure your first row (header) contains these column names (case-insensitive, common variants accepted):</div>
+              <div class="mt-2 d-flex flex-wrap gap-2">
+                <span class="badge text-bg-light">Phone</span>
+                <span class="badge text-bg-light">Call Center</span>
+                <span class="badge text-bg-light">Disposition</span>
+                <span class="badge text-bg-light">Verifier</span>
+                <span class="badge text-bg-light">Date Time</span>
+                <span class="badge text-bg-light">Compliance Manager</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6 reveal">
+    <div class="window glass h-100">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Recent Uploads</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <div class="card glass scroll-body">
+          <div class="card-body">
+            <ul class="list-group list-group-flush" id="recentUploadsList">
+              {% for upload in recent_uploads %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  <div class="d-flex flex-column">
+                    <a href="#" class="text-decoration-none" data-preview-url="{% url 'data_management:upload_preview' upload.pk %}">{{ upload.file.name|slice:'15:' }}</a>
+                    <small class="text-muted">Uploaded {{ upload.uploaded_at|localtime|date:"M d, Y, h:i A" }}</small>
+                  </div>
+                  <span class="text-end">
+                    <span class="badge bg-secondary" title="Records">{{ upload.records_count }}</span>
+                    {% if upload.processed %}
+                    <span class="badge bg-success">Processed</span>
+                    {% else %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                  </span>
+                </li>
+              {% empty %}
+                <li class="list-group-item">No uploads yet.</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content glass">
+      <div class="modal-header">
+        <h5 class="modal-title">Sheet Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="previewModalBody">
+        <div class="text-muted">Loading preview…</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+<!-- Upload overlay -->
+<div id="uploadOverlay" class="upload-overlay" hidden>
+  <div class="upload-overlay-content">
+    <div class="spinner"></div>
+    <div class="mt-3 fw-semibold">Uploading and processing your file…</div>
+    <div class="text-muted">Please wait, this may take a few seconds.</div>
+    <div class="mt-3">
+      <button id="cancelUploadBtn" type="button" class="btn btn-outline-danger btn-sm">Cancel upload</button>
+    </div>
+  </div>
+  <div class="upload-overlay-bg"></div>
+  <div class="upload-progress-accent"></div>
+  <div class="upload-progress-accent pink"></div>
+</div>
+
+<!-- Cancel popup (small, crisp) -->
+<div id="cancelPopup" class="upload-cancel-popup" hidden>
+  <div class="popup-card">
+    <div class="fw-semibold mb-1">Cancel this upload?</div>
+    <div class="text-muted mb-3">You can upload again anytime.</div>
+    <div class="d-flex gap-2 justify-content-end">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-cancel="no">Keep uploading</button>
+      <button type="button" class="btn btn-sm btn-danger" data-cancel="yes">Yes, cancel</button>
+    </div>
+  </div>
+  <div class="popup-backdrop" data-cancel="no"></div>
+</div>
+
+<!-- Success modal -->
+<div class="modal fade" id="uploadSuccessModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass">
+      <div class="modal-header">
+        <h5 class="modal-title">Upload Complete</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Your sheet was uploaded and processed successfully.</p>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-primary" href="{% url 'dashboard:admin_dashboard' %}">See analytics on dashboard</a>
+        <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if messages %}
+  {% for message in messages %}
+    {% if message.tags == 'success' %}
+      <!-- Success toast (small) -->
+      <div id="uploadToast" class="toast align-items-center text-bg-light glass" role="alert" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6000; min-width: 280px;">
+        <div class="d-flex">
+          <div class="toast-body">✅ {{ message }}</div>
+          <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+      <!-- No-JS fallback card for messages-based success -->
+      <div class="center-success glass p-3" style="text-align:center;">
+        <div class="fw-semibold mb-1">Upload Successful</div>
+        <div class="text-muted mb-3">{{ message }}</div>
+        <div class="d-flex gap-2 justify-content-center">
+          <a class="btn btn-primary btn-sm" href="{% url 'dashboard:admin_dashboard' %}">Show on dashboard</a>
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'data_management:upload_file' %}">Cancel</a>
+        </div>
+      </div>
+      <script>
+        (function(){
+          function whenBootstrapReady(cb){
+            var tries = 0;
+            (function poll(){
+              if (window.bootstrap) { cb(); return; }
+              if (tries++ < 80) { setTimeout(poll, 50); }
+            })();
+          }
+          whenBootstrapReady(function(){
+            var m = document.getElementById('uploadSuccessModal');
+            if (m) { try { new bootstrap.Modal(m).show(); } catch(e){}
+            }
+            var t = document.getElementById('uploadToast');
+            if (t) { try { new bootstrap.Toast(t, { delay: 4000 }).show(); } catch(e){}
+            }
+          });
+        })();
+      </script>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% if upload_success %}
+  <!-- Success toast (from session flag) -->
+  <div id="uploadToastSession" class="toast align-items-center text-bg-light glass" role="alert" aria-live="assertive" aria-atomic="true" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 6000; min-width: 280px;">
+    <div class="d-flex">
+      <div class="toast-body">✅ Sheet uploaded: <strong>{{ upload_success.filename }}</strong> · {{ upload_success.count }} records created.</div>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      function whenBootstrapReady(cb){
+        var tries = 0;
+        (function poll(){
+          if (window.bootstrap) { cb(); return; }
+          if (tries++ < 80) { setTimeout(poll, 50); }
+        })();
+      }
+      whenBootstrapReady(function(){
+        var t2 = document.getElementById('uploadToastSession');
+        if (t2) { try { new bootstrap.Toast(t2, { delay: 4000 }).show(); } catch(e){}
+        }
+      });
+    })();
+  </script>
+  <!-- No-JS fallback (centered small card) -->
+  <div class="center-success glass p-3" style="text-align:center;">
+    <div class="fw-semibold mb-1">Upload Successful</div>
+    <div class="text-muted mb-3">Sheet: <strong>{{ upload_success.filename }}</strong><br>Records created: <strong>{{ upload_success.count }}</strong></div>
+    <div class="d-flex gap-2 justify-content-center">
+      <a class="btn btn-primary btn-sm" href="{% url 'dashboard:admin_dashboard' %}">Show on dashboard</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'data_management:upload_file' %}">Cancel</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

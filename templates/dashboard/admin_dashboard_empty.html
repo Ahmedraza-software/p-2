@@ -1,0 +1,508 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="container py-3" id="miniDash" data-from="{{ filter_from|default:'' }}" data-to="{{ filter_to|default:'' }}">
+  <style>
+    /* macOS-like compact card styling */
+    #miniDash .card { border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+    #miniDash .card-header { padding: .5rem .75rem; }
+    #miniDash .card-body { padding: .5rem .75rem; }
+    #miniDash .cc-title { font-size: 1.1rem; }
+    #miniDash .cc-logo { height: 40px; width: 40px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(0,0,0,.08); }
+    #miniDash table.table { font-size: 1.05rem; }
+    #miniDash th, #miniDash td { padding: .5rem .6rem; vertical-align: middle; }
+    #miniDash .form-control-sm { padding: .25rem .45rem; height: 32px; }
+
+    /* macOS hairline divider */
+    .section-divider { border: 0; border-top: 1px solid rgba(60,60,67,.29); margin: 0.5rem 0 1rem; }
+
+    /* Collapsible animation */
+    #miniDash .collapsible { overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.35s ease, opacity 0.25s ease; }
+    #miniDash .collapsible.is-open { max-height: 1200px; opacity: 1; }
+  </style>
+  <!-- Current range chip -->
+  <div class="mb-2">
+    <span class="badge text-bg-light">Range: <span id="rangeChipFrom">{{ filter_from|default:'—' }}</span> → <span id="rangeChipTo">{{ filter_to|default:'—' }}</span></span>
+  </div>
+
+  <!-- Top Verifiers -->
+  <div class="card mb-3" id="topVerifiers">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <div class="fw-semibold">Top Verifiers</div>
+      <div class="d-flex align-items-center gap-2">
+        <small class="text-muted">Based on sold dispositions</small>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-role="toggle-tv" aria-label="Toggle Top Verifiers">▼</button>
+      </div>
+    </div>
+    <div class="card-body collapsible is-open" data-role="tv-wrap">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" data-role="tv-table">
+          <thead>
+            <tr>
+              <th>Verifier</th>
+              <th>Sold</th>
+              <th>Sent</th>
+              <th>Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4" class="text-muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Centers -->
+  <div class="card mb-4" id="callCenters">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <div class="fw-semibold">Call Centers</div>
+    </div>
+    <div class="card-body py-3 px-3">
+      <div class="row g-3">
+  {% for c in cards %}
+  <div class="col-12 col-lg-6">
+    <div class="card glass" data-cc-card data-cc="{{ c.name }}">
+      <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3 text-truncate">
+          <span class="badge bg-primary" title="Rank">#{{ c.rank|default:'-' }}</span>
+          {% if c.logo_url %}<img src="{{ c.logo_url }}" alt="{{ c.display_name }}" class="cc-logo">{% endif %}
+          <div class="fw-semibold text-truncate cc-title" title="{{ c.name }}">{{ c.display_name }}</div>
+          <span class="badge {% if c.status == 'Top' %}bg-success{% elif c.status == 'Low' %}bg-danger{% else %}bg-secondary{% endif %}">{{ c.status }}</span>
+          <span class="badge bg-info text-dark" title="Sold in range">Sold: {{ c.sold }}</span>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-role="toggle">Open</button>
+      </div>
+      <div class="card-body">
+        <!-- Summary (collapsed view) -->
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-2" data-role="summary-table">
+            <thead>
+              <tr>
+                <th style="min-width:140px;">Disposition</th>
+                <th style="width:90px;">Sold</th>
+                <th style="width:110px;">Sent</th>
+                <th style="width:90px;">Missing</th>
+                <th style="width:70px;">Avg</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-muted">All</td>
+                <td><span data-role="sum-sold">0</span></td>
+                <td>
+                  <input type="number" class="form-control form-control-sm" min="0" value="0" title="Set Sent for all dispositions" data-role="sum-sent-input">
+                </td>
+                <td><span data-role="sum-missing">0</span></td>
+                <td><span data-role="sum-avg">0%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Details (expanded view) -->
+        <div class="table-responsive collapsible" data-role="details-wrap">
+          <table class="table table-sm align-middle mb-0" data-role="disp-table">
+            <thead>
+              <tr>
+                <th style="min-width:140px;">Disposition</th>
+                <th style="width:90px;">Sold</th>
+                <th style="width:110px;">Sent</th>
+                <th style="width:90px;">Missing</th>
+                <th style="width:70px;">Avg</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="5" class="text-muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-info mb-0">No call centers in the selected range.</div></div>
+  {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <hr class="section-divider">
+
+  <!-- Top Compliance Managers -->
+  <div class="card mb-4" id="topCompliance">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <div class="fw-semibold">Top Compliance Managers</div>
+      <div class="d-flex align-items-center gap-2">
+        <small class="text-muted">Based on sold; enter Sent to compute Avg</small>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-role="toggle-tc" aria-label="Toggle Top Compliance">▼</button>
+      </div>
+    </div>
+    <div class="card-body collapsible is-open" data-role="tc-wrap">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" data-role="tc-table">
+          <thead>
+            <tr>
+              <th>Manager</th>
+              <th>Sold</th>
+              <th>Sent</th>
+              <th>Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4" class="text-muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom: Top Dispositions -->
+  <hr class="section-divider">
+  <div class="card mb-4" id="topDispositions">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <div class="fw-semibold">Top Dispositions</div>
+      <div class="d-flex align-items-center gap-2">
+        <small class="text-muted">Based on sold; enter Sent to compute Avg</small>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-role="toggle-td" aria-label="Toggle Top Dispositions">▼</button>
+      </div>
+    </div>
+    <div class="card-body collapsible is-open" data-role="td-wrap">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0" data-role="td-table">
+          <thead>
+            <tr>
+              <th>Disposition</th>
+              <th>Sold</th>
+              <th>Sent</th>
+              <th>Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4" class="text-muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-2 d-flex gap-2 pb-3 ps-3">
+    <a class="btn btn-primary btn-sm" href="{% url 'data_management:upload_file' %}">Upload file</a>
+    <a class="btn btn-outline-primary btn-sm" id="manageCCLink" href="{% url 'dashboard:call_centers' %}?from={{ filter_from }}&to={{ filter_to }}">Manage Call Centers</a>
+  </div>
+
+
+<script>
+(function(){
+  const root = document.getElementById('miniDash');
+  if (!root) return;
+  // Determine effective range: prefer data attributes, else URL query
+  const qsParams = new URLSearchParams(window.location.search || '');
+  let gFrom = root.getAttribute('data-from') || '';
+  let gTo = root.getAttribute('data-to') || '';
+  if (!gFrom) gFrom = qsParams.get('from') || '';
+  if (!gTo) gTo = qsParams.get('to') || '';
+  const latestOnly = (qsParams.get('latest_only') || '0') === '1';
+  const uploadId = (qsParams.get('upload_id') || '').trim();
+  // Update visible chip to reflect effective range
+  const chipFrom = document.getElementById('rangeChipFrom');
+  const chipTo = document.getElementById('rangeChipTo');
+  if (chipFrom) chipFrom.textContent = gFrom || '—';
+  if (chipTo) chipTo.textContent = gTo || '—';
+  // Preserve latest_only in Manage Call Centers link
+  const mcc = document.getElementById('manageCCLink');
+  if (mcc && (latestOnly || uploadId)) {
+    try {
+      const u = new URL(mcc.href, window.location.origin);
+      if (latestOnly) u.searchParams.set('latest_only', '1');
+      if (uploadId) u.searchParams.set('upload_id', uploadId);
+      mcc.href = u.toString();
+    } catch(e){}
+  }
+  const tvWrap = root.querySelector('[data-role="tv-wrap"]');
+  const tvToggle = root.querySelector('[data-role="toggle-tv"]');
+  const tvTable = root.querySelector('[data-role="tv-table"] tbody');
+  const tcWrap = root.querySelector('[data-role="tc-wrap"]');
+  const tcToggle = root.querySelector('[data-role="toggle-tc"]');
+  const tcTable = root.querySelector('[data-role="tc-table"] tbody');
+  const tdWrap = root.querySelector('[data-role="td-wrap"]');
+  const tdToggle = root.querySelector('[data-role="toggle-td"]');
+  const tdTable = root.querySelector('[data-role="td-table"] tbody');
+  // (No section-level toggle for Call Centers)
+
+  async function fetchMetrics(callCenter){
+    const params = new URLSearchParams({ call_center: callCenter });
+    if (gFrom) params.set('from', gFrom);
+    if (gTo) params.set('to', gTo);
+    if (latestOnly) params.set('latest_only', '1');
+    if (uploadId) params.set('upload_id', uploadId);
+    const res = await fetch(`/dashboard/metrics/call-center/?${params.toString()}`, { headers: { 'Accept':'application/json' } });
+    if (!res.ok) throw new Error('Failed');
+    return res.json();
+  }
+
+  function computeAvg(sent, sold){
+    const s = parseInt(sent||'0',10)||0;
+    const so = parseInt(sold||'0',10)||0;
+    if (s <= 0) return '0%';
+    return Math.round((so/s)*100) + '%';
+  }
+
+  // (Removed global open/close; containers manage their own toggles)
+
+  // Toggle Top Verifiers box (caret ▼/▲)
+  tvToggle?.addEventListener('click', () => {
+    if (!tvWrap) return;
+    const willOpen = !tvWrap.classList.contains('is-open');
+    tvWrap.classList.toggle('is-open', willOpen);
+    tvToggle.textContent = willOpen ? '▼' : '▲';
+  });
+
+  // Toggle Top Compliance box (caret ▼/▲)
+  tcToggle?.addEventListener('click', () => {
+    if (!tcWrap) return;
+    const willOpen = !tcWrap.classList.contains('is-open');
+    tcWrap.classList.toggle('is-open', willOpen);
+    tcToggle.textContent = willOpen ? '▼' : '▲';
+  });
+
+  // Toggle Top Dispositions box (caret ▼/▲)
+  tdToggle?.addEventListener('click', () => {
+    if (!tdWrap) return;
+    const willOpen = !tdWrap.classList.contains('is-open');
+    tdWrap.classList.toggle('is-open', willOpen);
+    tdToggle.textContent = willOpen ? '▼' : '▲';
+  });
+
+  // Load Top Verifiers
+  (async function loadTopVerifiers(){
+    if (!tvTable) return;
+    try {
+      const params = new URLSearchParams();
+      if (gFrom) params.set('from', gFrom);
+      if (gTo) params.set('to', gTo);
+      if (latestOnly) params.set('latest_only', '1');
+      if (uploadId) params.set('upload_id', uploadId);
+      const res = await fetch(`/dashboard/metrics/top-verifiers/?${params.toString()}`, { headers: { 'Accept':'application/json' } });
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      const arr = Array.isArray(data.verifiers) ? data.verifiers : [];
+      tvTable.innerHTML = '';
+      if (!arr.length){
+        tvTable.innerHTML = '<tr><td colspan="4" class="text-muted">No verifiers in this range</td></tr>';
+        return;
+      }
+      arr.forEach(row => {
+        const sold = parseInt(row.sold||0,10)||0;
+        const verifier = String(row.verifier||'');
+        const cc = String(row.call_center||'');
+        const types = parseInt(row.types_count||0,10)||0;
+        // Main row
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><button class="btn btn-link p-0" type="button" data-role="tv-toggle-details" title="Show details">${verifier}</button></td>
+          <td><span data-role="tv-sold">${sold}</span></td>
+          <td style="width:160px;">
+            <input type="number" class="form-control form-control-sm" min="0" value="0" data-role="tv-sent" />
+          </td>
+          <td><span data-role="tv-avg">0%</span></td>
+        `;
+        tvTable.appendChild(tr);
+
+        // Details row (dispositions list)
+        const trDetails = document.createElement('tr');
+        trDetails.className = 'd-none';
+        const list = (Array.isArray(row.dispositions) ? row.dispositions : []).map(d => `<span class="badge bg-light text-dark me-1 mb-1">${(d.name||'—')} <span class="text-muted">(${d.count||0})</span></span>`).join(' ');
+        const mgrs = (Array.isArray(row.compliance_managers) ? row.compliance_managers : []).map(m => `<span class=\"badge bg-secondary me-1 mb-1\">${(m.name||'—')} <span class=\"text-light\">(${m.count||0})</span></span>`).join(' ');
+        trDetails.innerHTML = `<td colspan="4"><div class="py-2">
+          <div class="mb-2"><span class="text-muted">Compliance Managers:</span> ${mgrs || '<span class="text-muted">—</span>'}</div>
+          <div><span class="text-muted">Dispositions:</span> ${list || '<span class="text-muted">No dispositions</span>'}</div>
+        </div></td>`;
+        tvTable.appendChild(trDetails);
+
+        // Wire up interactivity
+        const toggleBtn = tr.querySelector('[data-role="tv-toggle-details"]');
+        const sentIn = tr.querySelector('[data-role="tv-sent"]');
+        const soldEl = tr.querySelector('[data-role="tv-sold"]');
+        const avgEl = tr.querySelector('[data-role="tv-avg"]');
+        const recalc = () => {
+          const sSold = parseInt(soldEl.textContent||'0',10)||0;
+          const sSent = parseInt(sentIn.value||'0',10)||0;
+          avgEl.textContent = computeAvg(sSent, sSold);
+        };
+        sentIn.addEventListener('input', recalc);
+        toggleBtn?.addEventListener('click', () => { trDetails.classList.toggle('d-none'); });
+      });
+    } catch(e){
+      tvTable.innerHTML = '<tr><td colspan="4" class="text-danger">Failed to load verifiers</td></tr>';
+    }
+  })();
+
+  // Load Top Compliance Managers
+  (async function loadTopCompliance(){
+    if (!tcTable) return;
+    try {
+      const params = new URLSearchParams();
+      if (gFrom) params.set('from', gFrom);
+      if (gTo) params.set('to', gTo);
+      if (latestOnly) params.set('latest_only', '1');
+      const res = await fetch(`/dashboard/metrics/top-compliance/?${params.toString()}`, { headers: { 'Accept':'application/json' } });
+      if (!res.ok) throw new Error('Failed');
+      const data = await res.json();
+      const arr = Array.isArray(data.managers) ? data.managers : [];
+      tcTable.innerHTML = '';
+      if (!arr.length){
+        tcTable.innerHTML = '<tr><td colspan="4" class="text-muted">No compliance managers in this range</td></tr>';
+        return;
+      }
+      arr.forEach(row => {
+        const sold = parseInt(row.sold||0,10)||0;
+        const name = String(row.manager||'');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><button class="btn btn-link p-0" type="button" data-role="tc-toggle-details" title="Show details">${name}</button></td>
+          <td><span data-role="tc-sold">${sold}</span></td>
+          <td style="width:160px;"><input type="number" class="form-control form-control-sm" min="0" value="0" data-role="tc-sent" /></td>
+          <td><span data-role="tc-avg">0%</span></td>
+        `;
+        tcTable.appendChild(tr);
+
+        // Details row with verifiers, dispositions, and call centers
+        const trDetails = document.createElement('tr');
+        trDetails.className = 'd-none';
+        const verList = (Array.isArray(row.verifiers) ? row.verifiers : []).map(v => `<span class="badge bg-light text-dark me-1 mb-1">${(v.name||'—')} <span class="text-muted">(${v.count||0})</span></span>`).join(' ');
+        const dispList = (Array.isArray(row.dispositions) ? row.dispositions : []).map(d => `<span class="badge bg-light text-dark me-1 mb-1">${(d.name||'—')} <span class="text-muted">(${d.count||0})</span></span>`).join(' ');
+        const ccList = (Array.isArray(row.call_centers) ? row.call_centers : []).map(c => `<span class="badge bg-secondary me-1 mb-1">${(c.name||'—')} <span class="text-light">(${c.count||0})</span></span>`).join(' ');
+        trDetails.innerHTML = `<td colspan="4"><div class="py-2">
+          <div class="mb-2"><span class="text-muted">Verifiers:</span> ${verList || '<span class="text-muted">—</span>'}</div>
+          <div class="mb-2"><span class="text-muted">Dispositions:</span> ${dispList || '<span class="text-muted">—</span>'}</div>
+          <div><span class="text-muted">Call Centers (Sold):</span> ${ccList || '<span class="text-muted">—</span>'}</div>
+        </div></td>`;
+        tcTable.appendChild(trDetails);
+
+        // Wire up Avg and toggle
+        const sentIn = tr.querySelector('[data-role="tc-sent"]');
+        const soldEl = tr.querySelector('[data-role="tc-sold"]');
+        const avgEl = tr.querySelector('[data-role="tc-avg"]');
+        const toggleBtn = tr.querySelector('[data-role="tc-toggle-details"]');
+        const recalc = () => {
+          const sSold = parseInt(soldEl.textContent||'0',10)||0;
+          const sSent = parseInt(sentIn.value||'0',10)||0;
+          avgEl.textContent = sSent > 0 ? (Math.round((sSold/sSent)*100) + '%') : '0%';
+        };
+        sentIn.addEventListener('input', recalc);
+        toggleBtn?.addEventListener('click', () => { trDetails.classList.toggle('d-none'); });
+      });
+    } catch(e){
+      tcTable.innerHTML = '<tr><td colspan="4" class="text-danger">Failed to load compliance managers</td></tr>';
+    }
+  })();
+
+  // (Removed Call Centers section toggle)
+
+  document.querySelectorAll('[data-cc-card]').forEach(async (card) => {
+    const cc = card.getAttribute('data-cc') || '';
+    const tbody = card.querySelector('[data-role="disp-table"] tbody');
+    const detailsWrap = card.querySelector('[data-role="details-wrap"]');
+    const toggleBtn = card.querySelector('[data-role="toggle"]');
+    const sumSoldEl = card.querySelector('[data-role="sum-sold"]');
+    const sumSentEl = card.querySelector('[data-role="sum-sent"]');
+    const sumMissingEl = card.querySelector('[data-role="sum-missing"]');
+    const sumAvgEl = card.querySelector('[data-role="sum-avg"]');
+    const sumSentInput = card.querySelector('[data-role="sum-sent-input"]');
+    if (!tbody) return;
+
+    function persist(cc, disp, sent){
+      const key = `ccDisp:${cc}:${disp}:${gFrom}:${gTo}`;
+      try { localStorage.setItem(key, JSON.stringify({ sent: parseInt(sent||'0',10)||0 })); } catch(e){}
+    }
+    function getSaved(cc, disp){
+      const key = `ccDisp:${cc}:${disp}:${gFrom}:${gTo}`;
+      try { const v = JSON.parse(localStorage.getItem(key)||'null'); return v && typeof v.sent==='number' ? v.sent : 0; } catch(e){ return 0; }
+    }
+
+    function recalcTotals(){
+      let tSold = 0;
+      let tSentRows = 0;
+      tbody.querySelectorAll('tr').forEach(tr => {
+        const sold = parseInt(tr.querySelector('[data-role="sold"]')?.textContent||'0',10)||0;
+        const sent = parseInt(tr.querySelector('[data-role="sent"]')?.value||'0',10)||0;
+        tSold += sold;
+        tSentRows += sent;
+      });
+      // If a Sent(All) is provided (>0), use it; otherwise use sum of row Sent
+      const bulkSent = parseInt(sumSentInput?.value||'0',10)||0;
+      const tSent = bulkSent > 0 ? bulkSent : tSentRows;
+      const tMissing = Math.max(tSent - tSold, 0);
+      if (sumSoldEl) sumSoldEl.textContent = String(tSold);
+      if (sumSentEl) sumSentEl.textContent = String(tSent);
+      if (sumMissingEl) sumMissingEl.textContent = String(tMissing);
+      if (sumAvgEl) sumAvgEl.textContent = tSent > 0 ? (Math.round((tSold/tSent)*100) + '%') : '0%';
+    }
+
+    try {
+      const data = await fetchMetrics(cc);
+      const arr = Array.isArray(data.dispositions) ? data.dispositions : [];
+      if (!arr.length){
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="5" class="text-muted">No dispositions</td>';
+        tbody.appendChild(tr);
+      } else {
+        arr.forEach(d => {
+          const sold = parseInt(d.count||0,10)||0;
+          const disp = String(d.name||'');
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${disp}</td>
+            <td><span data-role="sold">${sold}</span></td>
+            <td>
+              <input type="number" class="form-control form-control-sm" min="0" value="0" data-role="sent" />
+            </td>
+            <td><span data-role="missing">0</span></td>
+            <td><span data-role="avg">0%</span></td>
+          `;
+          tbody.appendChild(tr);
+          const sentIn = tr.querySelector('[data-role="sent"]');
+          const soldEl = tr.querySelector('[data-role="sold"]');
+          const missEl = tr.querySelector('[data-role="missing"]');
+          const avgEl = tr.querySelector('[data-role="avg"]');
+          // restore sent
+          const savedSent = getSaved(cc, disp);
+          if (savedSent && sentIn) sentIn.value = String(savedSent);
+          // compute initial
+          const sVal = parseInt(sentIn?.value||'0',10)||0;
+          const soVal = parseInt(soldEl?.textContent||'0',10)||0;
+          missEl.textContent = String(Math.max(sVal - soVal, 0));
+          avgEl.textContent = computeAvg(sVal, soVal);
+          // wire
+          sentIn?.addEventListener('input', () => {
+            const sv = parseInt(sentIn.value||'0',10)||0;
+            const sov = parseInt(soldEl.textContent||'0',10)||0;
+            missEl.textContent = String(Math.max(sv - sov, 0));
+            avgEl.textContent = computeAvg(sv, sov);
+            persist(cc, disp, sv);
+            recalcTotals();
+          });
+        });
+        // initial totals
+        recalcTotals();
+      }
+    } catch(e){
+      tbody.innerHTML = '<tr><td colspan="5" class="text-danger">Failed to load dispositions</td></tr>';
+    }
+
+    // Toggle open/close with animation
+    toggleBtn?.addEventListener('click', () => {
+      if (!detailsWrap) return;
+      const willOpen = !detailsWrap.classList.contains('is-open');
+      detailsWrap.classList.toggle('is-open', willOpen);
+      if (toggleBtn) toggleBtn.textContent = willOpen ? 'Close' : 'Open';
+    });
+
+    // Sent(All) only influences summary totals; does not change per-disposition inputs
+    sumSentInput?.addEventListener('input', () => {
+      recalcTotals();
+    });
+  });
+})();
+</script>
+{% endblock %}

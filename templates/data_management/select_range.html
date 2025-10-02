@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Select Date Range{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="window glass reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Select Date Range</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <p class="text-muted small">Pick the date range for analytics. Upload will be enabled after selecting a range.</p>
+        <form method="post" class="row g-3" id="rangeForm">
+          {% csrf_token %}
+          <div class="col-sm-6">
+            <label class="form-label">From</label>
+            <input type="date" class="form-control" name="from" value="{{ initial_from }}" required />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label">To</label>
+            <input type="date" class="form-control" name="to" value="{{ initial_to }}" required />
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="today">Today</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="7d">Last 7 days</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-preset="30d">Last 30 days</button>
+          </div>
+          <div class="col-12 d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary">Continue to Upload</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const form = document.getElementById('rangeForm');
+  if (!form) return;
+  const fromIn = form.querySelector('input[name="from"]');
+  const toIn = form.querySelector('input[name="to"]');
+  function fmt(d){ return d.toISOString().slice(0,10); }
+  function preset(p){
+    const now = new Date();
+    if (p==='today'){ fromIn.value = fmt(now); toIn.value = fmt(now); }
+    else if(p==='7d'){ const d=new Date(now); d.setDate(now.getDate()-6); fromIn.value=fmt(d); toIn.value=fmt(now); }
+    else if(p==='30d'){ const d=new Date(now); d.setDate(now.getDate()-29); fromIn.value=fmt(d); toIn.value=fmt(now); }
+  }
+  document.querySelectorAll('[data-preset]').forEach(btn=>{
+    btn.addEventListener('click', ()=> preset(btn.getAttribute('data-preset')));
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base_auth.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Create Account{% endblock %}
+{% block content %}
+<section class="auth-wrap reveal">
+  <div class="auth-card glass">
+    <div class="auth-card__left">
+      <div class="brand mb-4">
+        <div class="brand-mark">CRM</div>
+        <div class="brand-text">Create your account</div>
+      </div>
+      <form method="post" novalidate class="auth-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="row g-2">
+          <div class="col-md-6">
+            <div class="form-group">
+              <div class="input-with-icon">
+                <i class="bi bi-person"></i>
+                {{ form.username|as_crispy_field }}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <div class="input-with-icon">
+                <i class="bi bi-envelope"></i>
+                {{ form.email|as_crispy_field }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col-md-6">
+            <div class="form-group">
+              {{ form.first_name|as_crispy_field }}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              {{ form.last_name|as_crispy_field }}
+            </div>
+          </div>
+        </div>
+        <div class="row g-2 mt-1">
+          <div class="col-md-6">
+            <div class="form-group">
+              <div class="input-with-icon">
+                <i class="bi bi-lock"></i>
+                {{ form.password1|as_crispy_field }}
+                <button type="button" class="toggle-pass" data-toggle-pass="#id_password1" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <div class="input-with-icon">
+                <i class="bi bi-lock"></i>
+                {{ form.password2|as_crispy_field }}
+                <button type="button" class="toggle-pass" data-toggle-pass="#id_password2" aria-label="Show password"><i class="bi bi-eye"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary w-100 mt-3" type="submit">Create Account</button>
+        <div class="text-center mt-3 small text-muted">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></div>
+        <div class="text-center mt-2">
+          <a class="btn btn-outline-light w-100" href="{% url 'accounts:admin_login' %}">Admin Login</a>
+        </div>
+      </form>
+      <div class="tiny-note mt-3 text-muted">By creating an account, you agree to our <a href="#">Terms</a> and <a href="#">Privacy</a>.</div>
+    </div>
+    <div class="auth-card__right">
+      <div class="hero-copy">
+        <h4>Create your workspace ✨</h4>
+        <p class="text-muted">Set up your profile to get access to dashboards and data with a refined, clean interface.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

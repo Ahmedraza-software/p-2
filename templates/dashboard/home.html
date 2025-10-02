@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="ambient-bg reveal" style="padding: 8px 0 0 0; border-radius: 16px;">
+  <!-- Subtle animated orbs behind content -->
+  <div class="ambient-orb blue"></div>
+  <div class="ambient-orb pink"></div>
+  <div class="ambient-orb purple"></div>
+
+  <section>
+    <h2 class="mb-1"><span id="greeting">Welcome</span>, <span id="uname">{{ user.first_name|default:user.username }}</span>!</h2>
+    <p class="lead mb-4">Use the navigation to view your data.</p>
+    <a class="btn btn-primary" href="{% url 'data_management:user_data' %}">Go to My Data</a>
+  </section>
+</div>
+
+<script>
+(function(){
+  try {
+    var h = new Date().getHours();
+    var g = 'Welcome';
+    if (h < 12) g = 'Good morning';
+    else if (h < 17) g = 'Good afternoon';
+    else if (h < 21) g = 'Good evening';
+    else g = 'Good night';
+    var el = document.getElementById('greeting');
+    if (el) el.textContent = g;
+  } catch(e) {}
+})();
+</script>
+{% endblock %}

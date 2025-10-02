@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Select Date Range{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="window glass reveal">
+      <div class="titlebar d-flex justify-content-between">
+        <div class="fw-semibold">Select Date Range</div>
+        <div></div>
+      </div>
+      <div class="window-body">
+        <p class="text-muted">Choose the date range to view analytics for your latest uploaded data.</p>
+        <form method="get" action="{% url 'dashboard:admin_dashboard' %}" id="dateFilterForm" class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label">From</label>
+            <input type="date" class="form-control" name="from" value="{{ initial_from }}" required />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label">To</label>
+            <input type="date" class="form-control" name="to" value="{{ initial_to }}" required />
+          </div>
+          <div class="col-12 d-flex align-items-center gap-2">
+            <div class="btn-group" role="group" aria-label="Quick presets">
+              <button type="button" class="btn btn-outline-secondary" data-preset="today">Today</button>
+              <button type="button" class="btn btn-outline-secondary" data-preset="7d">Last 7 days</button>
+              <button type="button" class="btn btn-outline-secondary" data-preset="30d">Last 30 days</button>
+            </div>
+            <button type="submit" class="btn btn-primary ms-auto">Continue to Dashboard</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  function presetRange(p){
+    const now = new Date();
+    const fmt = d => d.toISOString().slice(0,10);
+    if(p==='today') return {from:fmt(now), to:fmt(now)};
+    if(p==='7d'){ const d=new Date(now); d.setDate(now.getDate()-6); return {from:fmt(d), to:fmt(now)}; }
+    if(p==='30d'){ const d=new Date(now); d.setDate(now.getDate()-29); return {from:fmt(d), to:fmt(now)}; }
+    return {from:'', to:''};
+  }
+  const form = document.getElementById('dateFilterForm');
+  if(form){
+    const fromIn = form.querySelector('input[name="from"]');
+    const toIn = form.querySelector('input[name="to"]');
+    document.querySelectorAll('[data-preset]').forEach(btn=>{
+      btn.addEventListener('click',()=>{ const r=presetRange(btn.getAttribute('data-preset')); if(fromIn) fromIn.value=r.from; if(toIn) toIn.value=r.to; });
+    });
+  }
+})();
+</script>
+{% endblock %}
